@@ -24,7 +24,13 @@ Aplikasi Windows untuk mengolah foto drone menjadi orthophoto, DSM, dan DTM deng
 
 ## Tampilan
 
-![Layar Proses ODM Colab Studio](docs/layar-proses.png)
+![Layar Proses: langkah dan kemajuan job yang sedang berjalan](docs/layar-proses.webp)
+
+| Proyek baru | Hasil |
+| --- | --- |
+| ![Layar Proyek baru: pilih foto, mode, dan sistem koordinat](docs/layar-proyek-baru.webp) | ![Layar hasil: daftar file dan lama tiap langkah](docs/layar-hasil.webp) |
+
+*Data di gambar hanya contoh.*
 
 ## Memasang
 
