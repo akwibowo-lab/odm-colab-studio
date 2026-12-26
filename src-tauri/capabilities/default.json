@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "dialog:allow-open",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://colab.research.google.com/*" },
+        { "url": "https://research.google.com/colaboratory/*" },
+        { "url": "https://policies.google.com/*" },
+        { "url": "https://myaccount.google.com/*" },
+        { "url": "https://akutwibowo.com/*" },
+        { "url": "https://www.opendronemap.org/*" },
+        { "url": "https://docs.opendronemap.org/*" }
+      ]
+    }
+  ]
+}

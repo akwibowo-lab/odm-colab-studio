@@ -1,0 +1,32 @@
+[package]
+name = "odm-colab-studio"
+version = "0.3.4"
+edition = "2024"
+license = "GPL-3.0-only"
+
+[lib]
+name = "odm_colab_studio_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+tauri = { version = "2.13", features = [] }
+tauri-plugin-dialog = "2.9"
+tauri-plugin-opener = "2.7"
+tauri-plugin-notification = "2.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+img-parts = "0.4"
+kamadak-exif = "0.6"
+rayon = "1"
+sha2 = "0.11"
+tempfile = "3"
+zip = { version = "9", default-features = false }
+
+# Tanpa ini, memproses foto di `tauri dev` puluhan kali lebih lambat.
+[profile.dev.package."*"]
+opt-level = 3

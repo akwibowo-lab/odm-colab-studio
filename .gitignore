@@ -1,0 +1,22 @@
+node_modules/
+target/
+dist/
+__pycache__/
+.ipynb_checkpoints/
+.env
+.env.local
+src-tauri/gen/
+src-tauri/uv.exe
+src-tauri/uv.exe.versi
+
+# Catatan kerja dan data uji lokal
+/AGENTS.md
+/BLUEPRINT.md
+/BOOTSTRAP.md
+/LOG-KEGIATAN.md
+/docs/design/
+/test-sandbox/
+/sampel-sesi1/
+/uji-cli/
+/cadangan*/
+/tools-dihapus*/

@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ODM Colab Studio</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <svg hidden>
+      <defs>
+        <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5h6l2 2.5h10v10.5H3z" /></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" /></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9" /><circle cx="15.5" cy="7" r="2.5" /><circle cx="8.5" cy="17" r="2.5" /></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.5v.4" /></symbol>
+        <symbol id="i-contour" viewBox="0 0 24 24"><path d="M12 3.5c5 0 8.5 3.3 8.5 8s-3.5 9-8.5 9-8.5-4-8.5-8.5 3.5-8.5 8.5-8.5z" /><path d="M12.5 8c2.5 0 4 1.5 4 3.7s-1.7 4.3-4.2 4.3S8 14.2 8 12s2-4 4.5-4z" /></symbol>
+        <symbol id="i-credits" viewBox="0 0 24 24"><path d="M12 20S3.5 15 3.5 9.2A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2.2C20.5 15 12 20 12 20z" /></symbol>
+        <symbol id="i-dark" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" /></symbol>
+        <symbol id="i-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.5 1.5M16.9 16.9l1.5 1.5M5.6 18.4l1.5-1.5M16.9 7.1l1.5-1.5" /></symbol>
+        <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
+        <symbol id="i-bad" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+        <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4L2.5 20h19zM12 10v5M12 17.2v.6" /></symbol>
+      </defs>
+    </svg>
+
+    <aside>
+      <div class="brand">
+        <button type="button" id="logo-toggle"><svg class="logo" viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="28" fill="#F9AB00" /><path d="M64 22l38 25-38 25-38-25z" fill="#202124" /><path d="M26 64l38 25 38-25M26 80l38 25 38-25" fill="none" stroke="#B34A00" stroke-width="8" /></svg></button>
+        <div class="text"><b>ODM Colab Studio</b><small>by Akut Wibowo</small></div>
+      </div>
+      <nav aria-label="Menu utama">
+        <button type="button" id="nav-projects"><svg aria-hidden="true"><use href="#i-folder" /></svg><span class="text">Proyek</span></button>
+        <button type="button" id="nav-run" disabled><svg aria-hidden="true"><use href="#i-play" /></svg><span class="text">Proses</span></button>
+        <button type="button" id="nav-settings"><svg aria-hidden="true"><use href="#i-settings" /></svg><span class="text">Pengaturan</span></button>
+        <button type="button" id="nav-about"><svg aria-hidden="true"><use href="#i-info" /></svg><span class="text">Tentang Colab</span></button>
+        <button type="button" id="nav-pro"><svg aria-hidden="true"><use href="#i-contour" /></svg><span class="text">ODM Studio Pro</span></button>
+        <button type="button" id="nav-credits"><svg aria-hidden="true"><use href="#i-credits" /></svg><span class="text">Kredit &amp; ODM</span></button>
+      </nav>
+      <div class="foot">
+        <div class="colab" id="colab-card">
+          <div class="text" role="status">
+            <b id="colab-power"></b>
+            <small id="colab-detail"></small>
+            <small class="quota"></small>
+            <small class="quota-hint"></small>
+          </div>
+          <b id="colab-short" aria-hidden="true"></b>
+        </div>
+        <button type="button" id="theme-toggle" role="switch" title="Ganti tema gelap atau terang"><svg aria-hidden="true"><use id="theme-icon" href="#i-dark" /></svg><span class="text">Mode Gelap</span><span class="switch"></span></button>
+      </div>
+    </aside>
+
+    <main>
+      <p id="error" class="note error" role="alert" hidden></p>
+
+      <section id="projects" hidden>
+        <header>
+          <div><h1>Proyek</h1><p id="workspace-label"></p></div>
+          <button type="button" class="primary" id="new-project">Proyek baru</button>
+        </header>
+        <table id="project-table">
+          <thead><tr><th scope="col">Proyek</th><th scope="col">Foto</th><th scope="col">Mode</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
+          <tbody id="project-rows"></tbody>
+        </table>
+        <p id="no-projects" class="card" hidden>Belum ada proyek di folder kerja ini. Klik Proyek baru untuk memilih foto drone Anda.</p>
+      </section>
+
+      <form id="new" hidden>
+        <header><div><h1>Proyek baru</h1><p>Pilih foto, lalu tentukan hasil yang Anda butuhkan</p></div></header>
+        <div class="columns">
+          <div class="card fields">
+            <div>
+              <label for="photos-dir">Folder foto drone</label>
+              <div class="pick"><input id="photos-dir" readonly placeholder="Belum dipilih" /><button type="button" id="pick-photos">Pilih</button></div>
+            </div>
+            <div>
+              <label for="name">Nama proyek</label>
+              <input id="name" maxlength="60" required />
+            </div>
+            <fieldset>
+              <legend>Mode</legend>
+              <div class="choices">
+                <label><input type="radio" name="mode" value="cepat" /><span><b>Cepat</b>Orthophoto saja, tanpa GPU. Tepi area lebih banyak terpotong.</span></label>
+                <label><input type="radio" name="mode" value="lengkap" /><span><b>Lengkap</b>Orthophoto, DSM, dan DTM, memakai GPU Colab.</span></label>
+              </div>
+            </fieldset>
+            <div>
+              <label for="crs">Sistem koordinat hasil</label>
+              <select id="crs"></select>
+              <input id="crs-manual" placeholder="EPSG:23834" aria-label="Kode EPSG" hidden />
+            </div>
+            <div>
+              <label for="gcp">Titik kontrol tanah (opsional)</label>
+              <div class="pick"><input id="gcp" readonly placeholder="gcp_list.txt" /><button type="button" id="pick-gcp">Pilih</button><button type="button" id="clear-gcp" hidden>Hapus</button></div>
+            </div>
+          </div>
+          <div class="side">
+            <div class="card"><h2>Hasil pemeriksaan</h2><div id="scan" role="status"></div></div>
+            <div class="card">
+              <h2>Yang akan terjadi</h2>
+              <p id="plan-text"></p>
+              <p class="quota"></p>
+              <p class="quota-hint"></p>
+              <p id="new-free" class="note" hidden><svg aria-hidden="true"><use href="#i-warn" /></svg>Google bisa menghentikan akun Free yang tidak memakai notebook. Lewat Google Drive lebih aman; ubah di Pengaturan.</p>
+              <button class="primary wide" id="create">Mulai proses</button>
+              <progress id="progress" hidden></progress>
+              <p id="progress-text" role="status"></p>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <section id="run" hidden>
+        <header>
+          <div><h1 id="run-name"></h1><p>Job <span id="run-id"></span></p></div>
+          <span id="run-pill"></span>
+        </header>
+        <div class="columns">
+          <div class="stack">
+            <div id="run-left-on" class="note error" role="alert" hidden><svg aria-hidden="true"><use href="#i-warn" /></svg><div><b>Colab mungkin masih menyala dan memakai kuota Anda.</b><br />Buka Colab, lalu hentikan lewat Runtime, Manage sessions.</div></div>
+            <div id="run-gpu" class="note" role="status" hidden><svg aria-hidden="true"><use href="#i-warn" /></svg><div id="run-gpu-text"></div></div>
+            <div id="run-done" class="card" hidden>
+              <h2 class="big" id="run-total"></h2>
+              <p>Semua file sudah tersimpan di komputer Anda.</p>
+              <div class="actions"><button type="button" class="primary" id="open-result">Buka folder hasil</button><button type="button" class="new-job">Buat proyek lain</button></div>
+            </div>
+            <table id="run-files" hidden>
+              <thead><tr><th scope="col">File hasil</th><th scope="col">Ukuran</th></tr></thead>
+              <tbody id="file-rows"></tbody>
+            </table>
+            <p id="run-error" class="note error" role="alert" hidden></p>
+            <ol id="steps"></ol>
+            <p id="run-hint"></p>
+          </div>
+          <div class="side">
+            <div class="card" id="run-next" hidden>
+              <h2>Langkah berikutnya</h2>
+              <div class="stack"><button type="button" class="wide" id="open-colab-left">Buka Colab</button><button type="button" class="wide" id="retry">Coba lagi dari awal</button><button type="button" class="wide new-job">Buat proyek lain</button></div>
+            </div>
+            <div class="card"><h2>Job ini</h2><dl id="run-facts"></dl></div>
+            <div class="card" id="run-machine"><h2>Mesin Colab</h2><dl id="run-machine-facts"></dl></div>
+            <div class="card" id="run-times" hidden><h2>Lama tiap langkah</h2><dl id="run-time-facts"></dl></div>
+            <button type="button" class="danger wide" id="cancel" hidden>Batalkan proses</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="drive" hidden>
+        <header>
+          <div><h1 id="drive-name"></h1><p>Job <span id="drive-id"></span></p></div>
+          <span class="pill">Menunggu di Drive</span>
+        </header>
+        <div class="columns">
+          <ol class="numbered">
+            <li><b>Tunggu unggahan selesai</b>Lihat ikon Google Drive di dekat jam Windows. Job baru ditemukan setelah semua foto terunggah.</li>
+            <li><b>Buka Colab dengan akun yang sama</b>Akunnya harus sama dengan akun Google Drive tempat job ini disimpan.</li>
+            <li><b>Pilih <span id="runtime"></span></b>Di Colab, buka Runtime, lalu Change runtime type.</li>
+            <li><b>Klik Run all dan izinkan akses Google Drive</b>Biarkan tab Colab terbuka selama proses berjalan.</li>
+            <li><b>Ambil hasilnya</b>File muncul di folder <code>result</code> pada job ini.</li>
+          </ol>
+          <div class="side">
+            <div class="card">
+              <h2>Jalankan di Colab</h2>
+              <p>Job sudah disalin ke folder Google Drive Anda.</p>
+              <div class="stack"><button type="button" class="primary wide" id="open-colab">Buka Colab</button><button type="button" class="wide" id="open-drive-job">Buka folder job</button></div>
+            </div>
+            <div class="card"><h2>Job ini</h2><dl id="drive-facts"></dl></div>
+          </div>
+        </div>
+      </section>
+
+      <form id="settings" hidden>
+        <header><div><h1>Pengaturan</h1><p>Perubahan berlaku untuk proyek berikutnya</p></div></header>
+        <div class="columns">
+          <div class="card fields">
+            <div>
+              <label for="workspace-dir">Folder kerja</label>
+              <div class="pick"><input id="workspace-dir" readonly placeholder="Belum dipilih" /><button type="button" id="pick-workspace">Pilih</button></div>
+              <p>Data proyek dan hasil akhir disimpan di sini. Butuh ruang kosong sebesar foto Anda.</p>
+            </div>
+            <fieldset>
+              <legend>Cara menjalankan</legend>
+              <div class="choices">
+                <label><input type="radio" name="transport" value="direct" checked /><span><b>Langsung dari aplikasi</b>Unggah, proses, dan unduh terlihat di sini.</span></label>
+                <label><input type="radio" name="transport" value="drive" /><span><b>Lewat Google Drive</b>Anda menjalankan notebook Colab di browser.</span></label>
+              </div>
+              <p id="free-hint" hidden>Akun ini memakai Colab Free. Aturannya membatasi pemakaian tanpa notebook, jadi Google bisa menghentikan prosesnya. Lewat Google Drive lebih aman.</p>
+            </fieldset>
+            <div id="drive-field" hidden>
+              <label for="drive-dir">Folder Google Drive</label>
+              <div class="pick"><input id="drive-dir" readonly placeholder="Belum dipilih" /><button type="button" id="pick-drive">Pilih</button></div>
+              <p>Pilih "My Drive" atau "Drive Saya" dari Google Drive for Desktop. Akunnya harus sama dengan akun yang Anda pakai di Colab.</p>
+            </div>
+            <fieldset>
+              <legend>Paket Google Colab</legend>
+              <div id="plan-found" class="box" role="status"></div>
+              <div class="choices" id="plan-choices">
+                <label><input type="radio" name="plan" value="free" checked /><span><b>Free</b>Foto selalu diperkecil ke 3000 px agar muat di mesin gratis.</span></label>
+                <label><input type="radio" name="plan" value="pro" /><span><b>Berbayar</b>Pro, Pro+, atau punya compute unit. Mode Lengkap memakai foto ukuran asli.</span></label>
+              </div>
+              <p><span id="plan-auto">Paket ditentukan dari sisa kuota yang dilaporkan Colab dan bisa keliru.</span> Pastikan sendiri akun Google dan paket Colab yang Anda pakai sudah benar.</p>
+            </fieldset>
+            <div><button class="primary">Simpan pengaturan</button></div>
+          </div>
+          <div class="side">
+            <div class="card" id="colab-field">
+              <h2>Akun Google Colab</h2>
+              <p id="colab-status" role="status"></p>
+              <div id="colab-intro" class="stack" hidden>
+                <p>Aplikasi memakai Colab CLI resmi dari Google (sekitar 250 MB, dipasang sekali). Sebelum login, ketahui ini:</p>
+                <ul>
+                  <li>Anda login di halaman Google. Aplikasi tidak melihat kata sandi Anda.</li>
+                  <li>Foto yang Anda pilih, termasuk lokasi GPS-nya, dikirim ke mesin Colab di akun Anda sendiri.</li>
+                  <li>Tidak ada data yang dikirim ke pembuat aplikasi.</li>
+                  <li>Google meminta izin lebih luas daripada yang dipakai aplikasi, termasuk Google Cloud.</li>
+                </ul>
+                <button type="button" class="link" id="read-privacy">Baca pernyataan privasi lengkap</button>
+                <button type="button" class="wide" id="connect">Hubungkan akun</button>
+              </div>
+              <div id="colab-code" class="stack" hidden>
+                <p>Setujui di browser yang baru terbuka, lalu salin kodenya ke sini.</p>
+                <div><label for="code">Kode dari Google</label><input id="code" autocomplete="off" spellcheck="false" /></div>
+                <button type="button" class="wide" id="send-code">Selesaikan login</button>
+              </div>
+              <div id="colab-account" class="stack" hidden>
+                <p>Login disimpan di Windows, bukan di aplikasi ini. Tombol keluar menghapusnya dari komputer ini. Untuk mencabut izinnya juga, buka <a href="https://myaccount.google.com/connections">akun Google Anda</a>.</p>
+                <button type="button" class="wide" id="logout">Keluar dari akun</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <section id="about" hidden>
+        <header><div><h1>Tentang Colab</h1><p>Yang perlu Anda ketahui sebelum memakai akun Google Anda</p></div></header>
+        <div class="card prose">
+          <h2>Apa itu Colab dan compute unit</h2>
+          <p>Google Colab adalah layanan yang meminjamkan komputer Google lewat internet. Aplikasi ini memakainya untuk mengolah foto Anda, jadi PC Anda tidak perlu GPU.</p>
+          <p>Compute unit mirip pulsa: berkurang selama mesin Colab menyala, dan mesin yang lebih kencang menghabiskannya lebih cepat. Sebagai perkiraan kasar, T4 memakai 1 sampai 2 unit per jam dan L4 sekitar 1,5 sampai 5 unit per jam. Google tidak menerbitkan tarif resminya dan angkanya bisa berubah.</p>
+        </div>
+        <div class="card prose">
+          <h2>Beda Free dan berbayar</h2>
+          <table>
+            <thead><tr><td></td><th scope="col">Free</th><th scope="col">Berbayar (punya compute unit)</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Mesin mode Lengkap</th><td>T4, jika tersedia</td><td>L4, atau T4 jika L4 tidak tersedia</td></tr>
+              <tr><th scope="row">Ukuran foto</th><td>Diperkecil ke 3000 px</td><td>Mode Lengkap memakai ukuran asli</td></tr>
+              <tr><th scope="row">Sisa kuota</th><td>Tidak diberitahukan oleh Google</td><td>Tampil di aplikasi</td></tr>
+              <tr><th scope="row">Risiko dihentikan</th><td>Bisa kapan saja, terutama tanpa notebook</td><td>Lebih kecil, selama compute unit masih ada</td></tr>
+              <tr><th scope="row">Cara yang disarankan</th><td>Lewat Google Drive dan notebook</td><td>Langsung dari aplikasi</td></tr>
+            </tbody>
+          </table>
+          <p>Jika compute unit akun berbayar habis, Google memberlakukan aturan Free sampai kuotanya diisi lagi. Aplikasi mengikuti aturan yang sama.</p>
+        </div>
+        <div class="card prose">
+          <h2>Beda GPU T4 dan L4</h2>
+          <p>Keduanya kartu grafis di komputer Google yang mempercepat pembuatan peta. L4 lebih baru dan lebih kencang, tetapi lebih sulit didapat.</p>
+          <table>
+            <thead><tr><td></td><th scope="col">T4</th><th scope="col">L4</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Tahun keluar</th><td>2018</td><td>2023</td></tr>
+              <tr><th scope="row">Memori GPU</th><td>16 GB</td><td>24 GB</td></tr>
+              <tr><th scope="row">Perkiraan kuota per jam</th><td>1 sampai 2 unit</td><td>1,5 sampai 5 unit</td></tr>
+              <tr><th scope="row">Ketersediaan</th><td>Biasanya ada</td><td>Sering habis</td></tr>
+              <tr><th scope="row">Contoh: 74 foto</th><td>47 menit</td><td>Sekitar 21 menit</td></tr>
+            </tbody>
+          </table>
+          <p>Contoh itu dari satu uji per GPU dengan cara unggah yang berbeda, jadi hanya gambaran. Kualitas petanya seharusnya setara. L4 lebih boros per jam tetapi lebih cepat selesai, jadi kuota per proyek bisa mirip. T4 cukup untuk proyek kecil; L4 lebih terasa bedanya untuk foto yang banyak.</p>
+        </div>
+        <div class="card prose">
+          <h2>Ketentuan layanan Google</h2>
+          <p>Anda memakai Colab dengan akun sendiri, jadi ketentuan Google berlaku untuk Anda. Ringkasan dari FAQ Colab, dibaca 25 Desember 2026:</p>
+          <ul>
+            <li>GPU dan lama pemakaian tidak dijamin. Satu sesi umumnya paling lama 12 jam.</li>
+            <li>Dilarang memakai beberapa akun untuk mengakali batas pemakaian.</li>
+            <li>Akun Free tanpa compute unit tidak boleh memakai kendali jarak jauh, atau melewati tampilan notebook. Mesinnya bisa dihentikan tanpa peringatan.</li>
+            <li>FAQ itu tidak menyebut Colab CLI yang dipakai cara Langsung. Karena itu, akun Free disarankan memakai Google Drive dan notebook.</li>
+          </ul>
+          <p>Ringkasan ini tidak menggantikan aslinya: <a href="https://research.google.com/colaboratory/faq.html">FAQ Colab</a>, <a href="https://policies.google.com/terms">Ketentuan Layanan Google</a>, <a href="https://colab.research.google.com/signup">paket dan harga Colab</a>.</p>
+        </div>
+        <div class="card prose">
+          <h2>Apa yang dilakukan aplikasi</h2>
+          <table>
+            <thead><tr><th scope="col">Jika ini terjadi</th><th scope="col">Aplikasi akan</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">L4 tidak tersedia</th><td>Memakai T4 dan memberi tahu Anda.</td></tr>
+              <tr><th scope="row">T4 juga tidak tersedia</th><td>Berhenti dan menjelaskan penyebabnya. Coba lagi nanti tanpa memilih foto ulang.</td></tr>
+              <tr><th scope="row">Internet putus sebentar</th><td>Mencoba menyambung lagi sampai sekitar 15 menit.</td></tr>
+              <tr><th scope="row">Aplikasi tertutup saat mengunggah</th><td>Mematikan Colab saat aplikasi dibuka lagi. Prosesnya perlu diulang.</td></tr>
+              <tr><th scope="row">Aplikasi tertutup saat memproses</th><td>Menyambung lagi saat dibuka, jika Google belum mematikan mesinnya.</td></tr>
+              <tr><th scope="row">Google menghentikan mesin</th><td>Menandai proyek gagal. Foto tetap ada, jadi bisa diulang dari awal.</td></tr>
+              <tr><th scope="row">Selesai, gagal, atau dibatalkan</th><td>Mematikan Colab agar kuota tidak terus terpakai, dan memperingatkan Anda jika gagal mematikannya.</td></tr>
+            </tbody>
+          </table>
+          <p>Tabel ini berlaku untuk cara Langsung. Lewat Google Drive, Anda yang menjalankan dan mematikan Colab.</p>
+        </div>
+        <div class="card prose" id="privacy">
+          <h2>Privasi dan akun Anda</h2>
+          <ul>
+            <li><b>Yang dibaca:</b> alamat email akun, sisa kuota, dan status sesi Colab Anda. Email hanya ditampilkan di Pengaturan, tidak disimpan aplikasi.</li>
+            <li><b>Yang dikirim:</b> foto yang Anda pilih, termasuk lokasi GPS di dalamnya, dan titik kontrol tanah jika ada. Tujuannya mesin Colab atau Google Drive milik akun Anda sendiri.</li>
+            <li><b>Pembuat aplikasi:</b> tidak menerima data apa pun. Aplikasi ini tidak punya server dan tidak melacak pemakaian.</li>
+            <li><b>Login:</b> terjadi di halaman Google, jadi aplikasi tidak melihat kata sandi Anda. Kode login hanya diteruskan ke Colab CLI, yang menyimpan akses akun di Windows Credential Manager.</li>
+            <li><b>Izin yang diminta:</b> profil, email, Colab, file Drive yang dibuat atau dibuka lewat alat itu, dan Google Cloud. Daftar ini ditentukan Colab CLI buatan Google. Aplikasi ini hanya memakai Colab.</li>
+            <li><b>Yang tersimpan di komputer ini:</b> proyek dan hasil di folder kerja Anda, serta riwayat perintah dan log proses dari Colab CLI di folder <code>.config\colab-cli</code> pada profil Windows Anda.</li>
+            <li><b>Keluar dari akun:</b> menghapus login dari komputer ini. Izin di akun Google tetap ada sampai Anda mencabutnya di <a href="https://myaccount.google.com/connections">halaman koneksi akun Google</a>.</li>
+          </ul>
+          <p>Data yang sudah sampai di Google mengikuti <a href="https://policies.google.com/privacy">Kebijakan Privasi Google</a>.</p>
+        </div>
+      </section>
+
+      <section id="pro" hidden>
+        <header><div><h1>ODM Studio Pro</h1><p>Analisis lanjutan untuk hasil peta Anda</p></div></header>
+        <div class="card prose">
+          <h2>Sudah punya peta, lalu apa?</h2>
+          <p>ODM Colab Studio hanya mengolah foto menjadi orthophoto, DSM, dan DTM. Untuk menganalisisnya, ada ODM Studio Pro, aplikasi Windows dari pembuat yang sama. Gratis dan sumber terbuka.</p>
+          <ul>
+            <li><b>Garis kontur</b> dari DTM atau DSM, ke DXF, SHP, GeoJSON, KML, atau GPKG.</li>
+            <li><b>Titik tinggi</b> berjarak teratur, ke DXF atau CSV.</li>
+            <li><b>Ubah sistem koordinat</b> ke DGN95 / TM-3, WGS 84 / UTM, atau kode EPSG lain, dengan opsi geoid EGM2008.</li>
+            <li><b>Olah foto di PC sendiri</b> tanpa Colab, lebih cepat dengan GPU NVIDIA.</li>
+          </ul>
+          <p>Perlu Windows 10 atau 11 (64-bit) dan Docker Desktop. Aplikasinya satu file, tanpa installer.</p>
+          <div class="actions"><button type="button" class="primary" data-url="https://akutwibowo.com/project/odm-studio-pro">Lihat ODM Studio Pro</button></div>
+        </div>
+      </section>
+
+      <section id="credits" hidden>
+        <header>
+          <div><h1>Kredit &amp; ODM</h1><p>Informasi pengembang aplikasi dan atribusi mesin sumber terbuka OpenDroneMap</p></div>
+          <span class="pill ok">Lisensi GPLv3</span>
+        </header>
+        <div class="credits">
+          <div class="card">
+            <h3>Tentang aplikasi</h3>
+            <h2 class="big">ODM Colab Studio</h2>
+            <p>Versi <span id="app-version"></span></p>
+            <p class="author">Dibuat &amp; Dikembangkan oleh: Akut Wibowo</p>
+            <div class="box"><b>Tujuan Software Ini</b><p>Membantu rekan-rekan surveyor menghasilkan orthophoto, DSM, dan DTM dengan OpenDroneMap di Google Colab, tanpa PC ber-GPU dan tanpa software berbayar.</p></div>
+            <button type="button" class="wide" id="report">Salin info laporan</button>
+          </div>
+          <div class="card">
+            <h3>Penghargaan &amp; kredit resmi</h3>
+            <h2 class="big">Mesin fotogrametri: OpenDroneMap (ODM)</h2>
+            <div class="box">
+              <p>Dikembangkan oleh komunitas OpenDroneMap internasional. Berlisensi AGPL-3.0, dan dijalankan terpisah di Colab dari image resminya.</p>
+              <b>Komponen lain</b>
+              <dl>
+                <div><dt>Google Colab CLI</dt><dd>Apache-2.0</dd></div>
+                <div><dt>uv</dt><dd>MIT atau Apache-2.0</dd></div>
+                <div><dt>udocker</dt><dd>Apache-2.0</dd></div>
+                <div><dt>Tauri</dt><dd>MIT atau Apache-2.0</dd></div>
+              </dl>
+              <p>ODM Colab Studio adalah proyek independen dan tidak berafiliasi dengan Google atau OpenDroneMap.</p>
+            </div>
+            <div class="actions"><button type="button" class="primary" data-url="https://www.opendronemap.org/">Situs Resmi OpenDroneMap</button><button type="button" data-url="https://docs.opendronemap.org/">Dokumentasi ODM</button></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="report-dialog" aria-labelledby="report-title">
+      <h2 id="report-title">Info laporan</h2>
+      <p>Tidak ada yang dikirim otomatis. Periksa isinya, salin, lalu kirimkan sendiri kepada pembuat aplikasi.</p>
+      <textarea id="report-text" rows="10" aria-label="Isi laporan" spellcheck="false"></textarea>
+      <p id="report-status" role="status"></p>
+      <div class="actions"><button type="button" class="primary" id="report-copy">Salin</button><button type="button" id="report-close">Tutup</button></div>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
