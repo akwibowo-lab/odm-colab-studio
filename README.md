@@ -1,10 +1,18 @@
 # ODM Colab Studio
 
+![ODM Colab Studio: foto drone menjadi peta di Google Colab](docs/banner.webp)
+
+[![Release](https://img.shields.io/github/v/release/akwibowo-lab/odm-colab-studio)](https://github.com/akwibowo-lab/odm-colab-studio/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey)
+[![Google Colab](https://img.shields.io/badge/Google-Colab-F9AB00?logo=googlecolab&logoColor=white)](https://colab.research.google.com/)
+![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
+
+> *Dikembangkan oleh [Akut Wibowo](https://akutwibowo.com)*
+
 Aplikasi Windows untuk mengolah foto drone menjadi orthophoto, DSM, dan DTM dengan [OpenDroneMap](https://www.opendronemap.org/) di Google Colab. PC Anda tidak perlu GPU, dan semua proses memakai akun Google Anda sendiri.
 
 *A Windows app that turns drone photos into orthophotos, DSMs and DTMs by running OpenDroneMap on your own Google Colab account. The interface is in Indonesian.*
-
-![Layar Proses ODM Colab Studio](docs/layar-proses.png)
 
 ## Yang bisa dilakukan
 
@@ -13,6 +21,10 @@ Aplikasi Windows untuk mengolah foto drone menjadi orthophoto, DSM, dan DTM deng
 - **Mode Lengkap:** orthophoto, DSM, dan DTM, memakai GPU Colab.
 - Hasil dalam UTM WGS 84, DGN95 / TM-3, atau kode EPSG lain.
 - Menampilkan sisa compute unit, dan mematikan Colab setelah selesai, gagal, atau dibatalkan.
+
+## Tampilan
+
+![Layar Proses ODM Colab Studio](docs/layar-proses.png)
 
 ## Memasang
 
