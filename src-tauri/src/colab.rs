@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 
 use crate::Result;
+use crate::quota::Format;
 
 /// Naikkan versi dan tanggal hanya setelah diuji di Windows: Google belum mendukung CLI ini di sana.
 const CLI_VERSION: &str = "0.8.1";
@@ -177,6 +178,25 @@ impl Drop for Login {
     }
 }
 
+/// Pemisah daftar dan tanda desimal di pengaturan Region Windows.
+pub fn csv_format() -> Format {
+    let read = |name: &str| {
+        let key = r"HKCU\Control Panel\International";
+        let out = quiet_command(Path::new("reg")).args(["query", key, "/v", name]).output().ok()?;
+        parse_registry(&String::from_utf8_lossy(&out.stdout))
+    };
+    let (list, decimal) = if cfg!(windows) { (read("sList"), read("sDecimal")) } else { (None, None) };
+    match (list, decimal) {
+        (Some(list), Some(decimal)) if list != decimal => Format { list, decimal },
+        _ => Format { list: ',', decimal: '.' },
+    }
+}
+
+fn parse_registry(text: &str) -> Option<char> {
+    let value = text.lines().find_map(|l| l.split_once("REG_SZ"))?.1;
+    value.trim().chars().next()
+}
+
 fn quiet_command(exe: &Path) -> Command {
     #[allow(unused_mut)]
     let mut command = Command::new(exe);
@@ -258,6 +278,13 @@ mod tests {
         assert_eq!(parse_usage(text), Some(Usage { balance: 87.31, rate: 1.76 }));
         assert_eq!(parse_usage("Current balance: nan compute units\nUsage rate: 0.00/hr"), None);
         assert_eq!(parse_usage(""), None);
+    }
+
+    #[test]
+    fn reads_regional_format() {
+        let text = "\r\nHKEY_CURRENT_USER\\Control Panel\\International\r\n    sList    REG_SZ    ;\r\n\r\n";
+        assert_eq!(parse_registry(text), Some(';'));
+        assert_eq!(parse_registry("ERROR: The system was unable to find"), None);
     }
 
     #[test]

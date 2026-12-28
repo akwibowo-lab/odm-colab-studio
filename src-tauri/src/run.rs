@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::Result;
-use crate::colab::{self, CANCELLED, Cli, QUICK, SLOW, TOO_SLOW};
+use crate::colab::{self, CANCELLED, Cli, QUICK, SLOW, TOO_SLOW, Usage};
 use crate::job;
 use crate::settings::Plan;
 
@@ -169,6 +169,8 @@ pub struct Runner<'a> {
     pub project_dir: &'a Path,
     pub cancel: &'a AtomicBool,
     pub on_update: &'a (dyn Fn(Update) + Sync),
+    /// Setiap saldo yang terbaca, untuk riwayat kuota.
+    pub on_usage: &'a (dyn Fn(Usage) + Sync),
     /// Jeda setelah pembacaan status gagal.
     pub poll: Duration,
     /// Lama satu pembacaan status menunggu perubahan di dalam runtime.
@@ -239,7 +241,9 @@ impl Runner<'_> {
 
     /// Hanya informasi: jika tidak bisa dibaca, job tetap berjalan.
     fn balance(&self) -> Option<f64> {
-        self.cli.usage().ok().map(|u| u.balance)
+        let usage = self.cli.usage().ok()?;
+        (self.on_usage)(usage);
+        Some(usage.balance)
     }
 
     fn start_runtime(&self, run: &mut Run) -> Result<()> {
@@ -624,6 +628,7 @@ mod tests {
         project: PathBuf,
         cancel: AtomicBool,
         updates: Mutex<Vec<Update>>,
+        balances: Mutex<Vec<f64>>,
     }
 
     fn fixture(mode: &str) -> Fixture {
@@ -635,7 +640,7 @@ mod tests {
         fs::write(project.join("job.json"), r#"{"job_id": "job-1", "target_crs": null, "teks": "\"é\""}"#).unwrap();
         let exe = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/colab_tiruan.py");
         let cli = Cli::for_test(exe, tmp.path().join("sessions.json"));
-        Fixture { tmp, cli, project, cancel: AtomicBool::new(false), updates: Mutex::default() }
+        Fixture { tmp, cli, project, cancel: AtomicBool::new(false), updates: Mutex::default(), balances: Mutex::default() }
     }
 
     impl Fixture {
@@ -649,7 +654,9 @@ mod tests {
                 self.updates.lock().unwrap().push(u);
             };
             let (poll, watch, patience) = (Duration::from_millis(50), Duration::from_secs(1), Duration::from_secs(4));
-            Runner { cli: &self.cli, project_dir: &self.project, cancel: &self.cancel, on_update: &on_update, poll, watch, patience }.run(run)
+            let on_usage = |u: Usage| self.balances.lock().unwrap().push(u.balance);
+            Runner { cli: &self.cli, project_dir: &self.project, cancel: &self.cancel, on_update: &on_update, on_usage: &on_usage, poll, watch, patience }
+                .run(run)
         }
 
         fn runtime_on(&self) -> bool {
@@ -676,6 +683,7 @@ mod tests {
         assert_eq!((run.phase, run.error, run.runtime_left_on), (Phase::Completed, None, false));
         f.assert_results();
         assert_eq!((run.balance_before, run.balance_after), (Some(98.5), Some(96.25)));
+        assert_eq!(*f.balances.lock().unwrap(), [98.5, 96.25]);
         let updates = f.updates.lock().unwrap();
         for step in ["upload", "download"] {
             let done: Vec<_> = updates.iter().filter(|u| u.step == step && u.total > 0).map(|u| (u.done, u.total)).collect();
@@ -721,6 +729,7 @@ mod tests {
             project_dir: &f.project,
             cancel: &f.cancel,
             on_update: &update,
+            on_usage: &|_| {},
             poll: Duration::ZERO,
             watch: Duration::ZERO,
             patience: Duration::ZERO,

@@ -11,6 +11,7 @@
       <defs>
         <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5h6l2 2.5h10v10.5H3z" /></symbol>
         <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" /></symbol>
+        <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 5v5h5" /><path d="M4.6 10A8.5 8.5 0 1 1 3.5 13.5M12 8v4.5l3 2" /></symbol>
         <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9" /><circle cx="15.5" cy="7" r="2.5" /><circle cx="8.5" cy="17" r="2.5" /></symbol>
         <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.5v.4" /></symbol>
         <symbol id="i-contour" viewBox="0 0 24 24"><path d="M12 3.5c5 0 8.5 3.3 8.5 8s-3.5 9-8.5 9-8.5-4-8.5-8.5 3.5-8.5 8.5-8.5z" /><path d="M12.5 8c2.5 0 4 1.5 4 3.7s-1.7 4.3-4.2 4.3S8 14.2 8 12s2-4 4.5-4z" /></symbol>
@@ -31,6 +32,7 @@
       <nav aria-label="Menu utama">
         <button type="button" id="nav-projects"><svg aria-hidden="true"><use href="#i-folder" /></svg><span class="text">Proyek</span></button>
         <button type="button" id="nav-run" disabled><svg aria-hidden="true"><use href="#i-play" /></svg><span class="text">Proses</span></button>
+        <button type="button" id="nav-quota"><svg aria-hidden="true"><use href="#i-history" /></svg><span class="text">Riwayat kuota</span><span id="quota-mark" hidden><span class="sr">Ada penurunan janggal</span></span></button>
         <button type="button" id="nav-settings"><svg aria-hidden="true"><use href="#i-settings" /></svg><span class="text">Pengaturan</span></button>
         <button type="button" id="nav-about"><svg aria-hidden="true"><use href="#i-info" /></svg><span class="text">Tentang Colab</span></button>
         <button type="button" id="nav-pro"><svg aria-hidden="true"><use href="#i-contour" /></svg><span class="text">ODM Studio Pro</span></button>
@@ -169,6 +171,33 @@
         </div>
       </section>
 
+      <section id="quota" hidden>
+        <header>
+          <div><h1>Riwayat kuota</h1><p>Compute unit Colab yang tercatat di komputer ini</p></div>
+          <button type="button" id="quota-export">Ekspor CSV</button>
+        </header>
+        <p id="quota-status" role="status"></p>
+        <div id="quota-notes" class="stack" hidden></div>
+        <div id="quota-free" class="note" hidden><svg aria-hidden="true"><use href="#i-info" /></svg><div><b>Akun ini tidak punya compute unit</b><br />Google tidak memberitahukan sisa kuota Colab Free. Untuk akun Free, yang tercatat di sini hanya GPU dan lama tiap job.</div></div>
+        <p id="quota-empty" class="card" hidden>Belum ada catatan. Riwayat ini terisi jika Anda memakai cara Langsung dari aplikasi. Job lewat Google Drive tidak tercatat, karena Colab dijalankan di browser.</p>
+        <div id="quota-job-card" class="stack">
+          <h2>Pemakaian per job</h2>
+          <table>
+            <thead><tr><th scope="col">Proyek</th><th scope="col">GPU</th><th scope="col">Lama</th><th scope="col">Terpakai</th></tr></thead>
+            <tbody id="quota-job-rows"></tbody>
+          </table>
+        </div>
+        <div id="quota-reading-card" class="stack">
+          <h2>Catatan saldo</h2>
+          <table>
+            <thead><tr><th scope="col">Waktu</th><th scope="col">Saldo</th><th scope="col">Perubahan</th><th scope="col">Keterangan</th></tr></thead>
+            <tbody id="quota-reading-rows"></tbody>
+          </table>
+          <p id="quota-more" hidden>Hanya 50 baris terbaru yang tampil. Catatan lengkapnya ada di Ekspor CSV.</p>
+          <p>Saldo hanya dibandingkan di akun yang sama. Pemakaian saat aplikasi tertutup baru terlihat pada pembacaan berikutnya.</p>
+        </div>
+      </section>
+
       <form id="settings" hidden>
         <header><div><h1>Pengaturan</h1><p>Perubahan berlaku untuk proyek berikutnya</p></div></header>
         <div class="columns">
@@ -297,12 +326,12 @@
         <div class="card prose" id="privacy">
           <h2>Privasi dan akun Anda</h2>
           <ul>
-            <li><b>Yang dibaca:</b> alamat email akun, sisa kuota, dan status sesi Colab Anda. Email hanya ditampilkan di Pengaturan, tidak disimpan aplikasi.</li>
+            <li><b>Yang dibaca:</b> alamat email akun, sisa kuota, dan status sesi Colab Anda. Email hanya ditampilkan di Pengaturan, tidak disimpan aplikasi. Untuk membedakan akun di Riwayat kuota, aplikasi menyimpan kode 8 karakter yang dihitung dari email itu.</li>
             <li><b>Yang dikirim:</b> foto yang Anda pilih, termasuk lokasi GPS di dalamnya, dan titik kontrol tanah jika ada. Tujuannya mesin Colab atau Google Drive milik akun Anda sendiri.</li>
             <li><b>Pembuat aplikasi:</b> tidak menerima data apa pun. Aplikasi ini tidak punya server dan tidak melacak pemakaian.</li>
             <li><b>Login:</b> terjadi di halaman Google, jadi aplikasi tidak melihat kata sandi Anda. Kode login hanya diteruskan ke Colab CLI, yang menyimpan akses akun di Windows Credential Manager.</li>
             <li><b>Izin yang diminta:</b> profil, email, Colab, file Drive yang dibuat atau dibuka lewat alat itu, dan Google Cloud. Daftar ini ditentukan Colab CLI buatan Google. Aplikasi ini hanya memakai Colab.</li>
-            <li><b>Yang tersimpan di komputer ini:</b> proyek dan hasil di folder kerja Anda, serta riwayat perintah dan log proses dari Colab CLI di folder <code>.config\colab-cli</code> pada profil Windows Anda.</li>
+            <li><b>Yang tersimpan di komputer ini:</b> proyek dan hasil di folder kerja Anda, Riwayat kuota di folder data aplikasi, serta riwayat perintah dan log proses dari Colab CLI di folder <code>.config\colab-cli</code> pada profil Windows Anda.</li>
             <li><b>Keluar dari akun:</b> menghapus login dari komputer ini. Izin di akun Google tetap ada sampai Anda mencabutnya di <a href="https://myaccount.google.com/connections">halaman koneksi akun Google</a>.</li>
           </ul>
           <p>Data yang sudah sampai di Google mengikuti <a href="https://policies.google.com/privacy">Kebijakan Privasi Google</a>.</p>

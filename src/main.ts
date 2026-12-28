@@ -1,7 +1,7 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 type Plan = "free" | "pro";
@@ -34,6 +34,15 @@ interface Update extends Run {
 interface Project {
   job_id: string; name: string; created_at: string; photos: number; mode: Mode;
   target_crs: string | null; input_bytes: number | null; run: Run | null; drive: boolean;
+}
+/** Riwayat kuota, terbaru lebih dulu. */
+interface History {
+  readings: { at: number; balance: number; account: number | null; change: number | null; previous_at: number | null; odd: boolean; job: string | null }[];
+  jobs: {
+    job_id: string; name: string; gpu: string | null; phase: Run["phase"]; started_at: number; ended_at: number | null;
+    balance_before: number | null; used: number | null; account_number: number | null;
+  }[];
+  accounts: number;
 }
 interface Progress { step: "photos" | "checksum" | "copy"; done: number; total: number }
 
@@ -69,7 +78,7 @@ let scan: Scan | null = null;
 let projects: Project[] = [];
 let busy = false;
 
-const VIEWS = { projects: "projects", new: "projects", run: "run", drive: "run", settings: "settings", about: "about", pro: "pro", credits: "credits" };
+const VIEWS = { projects: "projects", new: "projects", run: "run", drive: "run", quota: "quota", settings: "settings", about: "about", pro: "pro", credits: "credits" };
 type View = keyof typeof VIEWS;
 function show(view: View) {
   for (const id of Object.keys(VIEWS)) $(id).hidden = id !== view;
@@ -105,6 +114,8 @@ async function run(action: () => Promise<unknown>) {
 const number = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
 const megabytes = (bytes: number) => number.format(bytes / 1e6);
 const date = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const units = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const moment = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 function duration(ms: number) {
   const seconds = Math.max(0, Math.round(ms / 1000));
   const [h, m, s] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
@@ -237,6 +248,95 @@ function renderColab() {
     ? [$("colab-power").textContent, direct ? text : ""].filter(Boolean).join(". ") : "";
   renderPlanChoice();
 }
+
+// ---------- Riwayat kuota ----------
+
+/** Baris terbaru yang ditampilkan; sisanya ada di CSV. */
+const HISTORY_ROWS = 50;
+const NOTES = 3;
+let quotaHistory: History | null = null;
+
+async function loadHistory() {
+  quotaHistory = await invoke<History>("quota_history");
+  renderHistory();
+}
+
+const oddReadings = () => quotaHistory?.readings.filter((r) => r.odd) ?? [];
+
+/** Titik di menu sampai pengguna membuka halamannya. */
+function renderOddMark() {
+  const latest = oddReadings()[0]?.at ?? 0;
+  if (!$("quota").hidden && latest) localStorage.setItem("odd-seen", String(latest));
+  const unseen = latest > Number(localStorage.getItem("odd-seen") ?? 0);
+  $("quota-mark").hidden = !unseen;
+  if (unseen) $("nav-quota").setAttribute("aria-describedby", "quota-mark");
+  else $("nav-quota").removeAttribute("aria-describedby");
+}
+
+function renderHistory() {
+  if (!quotaHistory) return;
+  const { readings, jobs, accounts } = quotaHistory;
+  const account = (n: number | null) => (n === null ? "Akun tidak tercatat" : accounts > 1 ? `Akun ${n}` : "");
+  const row = (title: string, small: string, ...cells: (Node | string)[]) => {
+    const name = el("th", "", el("b", "", title), ...(small ? [el("small", "", small)] : []));
+    (name as HTMLTableCellElement).scope = "row";
+    return el("tr", "", name, ...cells.map((cell) => el("td", "", cell)));
+  };
+
+  const odd = oddReadings();
+  $("quota-notes").hidden = !odd.length;
+  $("quota-notes").replaceChildren(...odd.slice(0, NOTES).map((r) => {
+    const amount = `${units.format(-r.change!)} unit`;
+    const title = r.job ? `Berkurang ${amount}, lebih banyak dari perkiraan untuk job ${r.job}` : `Berkurang ${amount} di luar job aplikasi ini`;
+    const when = `Antara ${moment.format(r.previous_at!)} dan ${moment.format(r.at)}${account(r.account) && `, ${account(r.account)}`}.`;
+    return el("div", "note", icon("warn"), el("div", "", el("b", "", title), document.createElement("br"), when));
+  }));
+  if (odd.length) {
+    const more = odd.length > NOTES ? `${odd.length - NOTES} kejadian lain ada di Catatan saldo. ` : "";
+    $("quota-notes").append(el("p", "", `${more}Penyebabnya bisa notebook Colab lain, job lewat Google Drive, unit yang kedaluwarsa, atau perubahan dari Google. Aplikasi tidak bisa mengetahui yang mana.`));
+  }
+
+  $("quota-free").hidden = !readings.length || readings[0].balance > 0;
+  $("quota-empty").hidden = readings.length + jobs.length > 0;
+  $("quota-job-card").hidden = !jobs.length;
+  $("quota-job-rows").replaceChildren(...jobs.slice(0, HISTORY_ROWS).map((job) => {
+    const ended = ["completed", "failed", "cancelled"].includes(job.phase);
+    const label = STATUS[ended ? job.phase : "running"][0];
+    const small = [moment.format(job.started_at), job.phase === "completed" ? "" : label, accounts > 1 ? account(job.account_number) : ""];
+    return row(job.name, small.filter(Boolean).join(", "), job.gpu ?? "Tanpa GPU",
+      job.ended_at ? duration(job.ended_at - job.started_at) : "-", !ended ? "-" : job.balance_before === 0 ? "Tidak tersedia (Free Account)" : job.used === null ? "Tidak terbaca" : `${units.format(job.used)} unit`);
+  }));
+
+  // Saldo yang tidak berubah cukup ditulis di awal dan akhir rentangnya.
+  const same = (a: number, b: number) => readings[a]?.balance === readings[b]?.balance && readings[a]?.account === readings[b]?.account;
+  const rows = readings.filter((_, i) => !(same(i, i - 1) && same(i, i + 1)));
+  $("quota-reading-card").hidden = readings.every((r) => r.balance <= 0); // akun Free: selalu 0
+  $("quota-reading-rows").replaceChildren(...rows.slice(0, HISTORY_ROWS).map((r) => {
+    const change = !r.change ? "" : `${r.change > 0 ? "+" : "−"}${units.format(Math.abs(r.change))}`;
+    const why = r.odd ? el("span", "pill bad", "Janggal") : r.balance <= 0 ? "Colab Free atau kuota habis" : !r.change ? "" : r.change > 0 ? "Kuota bertambah" : r.job ? `Job ${r.job}` : "";
+    return row(moment.format(r.at), account(r.account), units.format(r.balance), change, why);
+  }));
+  $("quota-more").hidden = rows.length <= HISTORY_ROWS && jobs.length <= HISTORY_ROWS;
+  ($("quota-export") as unknown as HTMLButtonElement).disabled = !readings.length && !jobs.length;
+  renderOddMark();
+}
+
+void listen("quota-history", () => void loadHistory().catch(() => {}));
+$("nav-quota").onclick = () => run(async () => {
+  $("quota-status").textContent = "";
+  await loadHistory();
+  show("quota");
+  renderOddMark();
+});
+$("quota-export").onclick = () => run(async () => {
+  $("quota-status").textContent = "";
+  const today = new Date();
+  const day = [today.getFullYear(), today.getMonth() + 1, today.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  const file = await save({ title: "Simpan riwayat kuota", defaultPath: `riwayat-kuota-colab-${day}.csv`, filters: [{ name: "CSV", extensions: ["csv"] }] });
+  if (!file) return;
+  await invoke("export_quota", { file });
+  $("quota-status").textContent = `Tersimpan di ${file}`;
+});
 
 // ---------- Daftar proyek ----------
 
@@ -880,6 +980,7 @@ void run(async () => {
   setRadio("transport", settings.transport);
   setRadio("mode", plan() === "pro" ? "lengkap" : "cepat");
   renderPlan();
+  void loadHistory().catch(() => {});
   void loadQuota();
   const active = await invoke<Update | null>("current_run");
   if (active) {

@@ -21,6 +21,7 @@ Aplikasi Windows untuk mengolah foto drone menjadi orthophoto, DSM, dan DTM deng
 - **Mode Lengkap:** orthophoto, DSM, dan DTM, memakai GPU Colab.
 - Hasil dalam UTM WGS 84, DGN95 / TM-3, atau kode EPSG lain.
 - Menampilkan sisa compute unit, dan mematikan Colab setelah selesai, gagal, atau dibatalkan.
+- **Riwayat kuota:** saldo compute unit, pemakaian per job, dan peringatan jika saldo berkurang di luar job aplikasi ini. Bisa diekspor ke CSV.
 
 ## Tampilan
 
@@ -56,13 +57,14 @@ Ada dua cara, dipilih di **Pengaturan**:
 
 - Cara Langsung memakai [Colab CLI](https://pypi.org/project/google-colab-cli/) dari Google, yang belum resmi mendukung Windows. Versinya dikunci ke 0.8.1.
 - Pada cara Langsung, biarkan aplikasi terbuka dan PC menyala selama proses. Colab bisa mematikan mesin yang dianggap menganggur.
+- Riwayat kuota hanya mencatat job yang dijalankan langsung dari aplikasi. Google tidak memberitahukan sisa kuota akun Free, jadi pemakaiannya ditulis "Tidak tersedia (Free Account)".
 - Dataset terbesar yang sudah diuji adalah 74 foto. Dataset di atas 200 foto bisa kehabisan memori di Colab Free.
 - Elevasi DSM dan DTM tidak diubah ke geoid.
 - Titik kontrol tanah (`gcp_list.txt`) bisa disertakan, tetapi belum diuji dengan ODM.
 
 ## Privasi
 
-Aplikasi ini tidak punya server dan tidak melacak pemakaian. Foto Anda, termasuk lokasi GPS di dalamnya, hanya dikirim ke Colab atau Google Drive di akun Anda sendiri. Penjelasan lengkap ada di aplikasi, menu **Tentang Colab**.
+Aplikasi ini tidak punya server dan tidak melacak pemakaian. Foto Anda, termasuk lokasi GPS di dalamnya, hanya dikirim ke Colab atau Google Drive di akun Anda sendiri. Riwayat kuota hanya tersimpan di PC Anda. Email akun tidak disimpan; untuk membedakan akun, aplikasi menyimpan kode 8 karakter yang dihitung dari email itu. Penjelasan lengkap ada di aplikasi, menu **Tentang Colab**.
 
 ## Membangun dari kode
 

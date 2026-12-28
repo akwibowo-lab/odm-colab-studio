@@ -42,7 +42,7 @@ pub fn list(workspace: &Path) -> Result<Vec<Project>> {
     Ok(projects)
 }
 
-fn load(dir: &Path) -> Option<Project> {
+pub fn load(dir: &Path) -> Option<Project> {
     let mut project: Project = serde_json::from_slice(&fs::read(dir.join("project.json")).ok()?).ok()?;
     // Folder yang diganti nama tidak bisa dibuka lewat job_id-nya.
     if dir.file_name()?.to_str()? != project.job_id {

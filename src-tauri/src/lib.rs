@@ -2,6 +2,7 @@ pub mod colab;
 pub mod job;
 pub mod photos;
 pub mod projects;
+pub mod quota;
 pub mod run;
 pub mod settings;
 
@@ -19,6 +20,7 @@ use colab::{Cli, Login, Usage};
 use job::{JobRequest, Mode};
 use photos::Scan;
 use projects::{Project, ResultFile};
+use quota::{Entry, History, Reading};
 use run::{Phase, Run, Runner, Update};
 use settings::{Plan, Settings, Transport};
 
@@ -33,6 +35,17 @@ const PATIENCE: Duration = Duration::from_secs(100);
 struct Session {
     active: Mutex<Option<Active>>,
     login: Mutex<Option<Login>>,
+    account: Mutex<Account>,
+    /// Satu penulis riwayat kuota dalam satu waktu.
+    history: Mutex<()>,
+}
+
+/// Akun yang sedang terhubung, agar saldo dari akun berbeda tidak dibandingkan.
+#[derive(Default)]
+struct Account {
+    /// Naik setiap kali login atau keluar.
+    login: u64,
+    code: Option<String>,
 }
 
 struct Active {
@@ -105,7 +118,99 @@ fn colab_state(app: AppHandle) -> Result<ColabState> {
 
 #[tauri::command(async)]
 fn colab_account(app: AppHandle) -> Result<Option<String>> {
-    Ok(cli(&app)?.account())
+    let (cli, login) = (cli(&app)?, login_number(&app));
+    Ok(read_account(&app, &cli, login))
+}
+
+fn login_number(app: &AppHandle) -> u64 {
+    app.state::<Session>().account.lock().unwrap().login
+}
+
+fn account_changed(app: &AppHandle) {
+    let session = app.state::<Session>();
+    let mut account = session.account.lock().unwrap();
+    *account = Account { login: account.login + 1, code: None };
+}
+
+/// Baca email akun, dan ingat kodenya selama login belum berganti.
+fn read_account(app: &AppHandle, cli: &Cli, login: u64) -> Option<String> {
+    let email = cli.account()?;
+    let session = app.state::<Session>();
+    let mut account = session.account.lock().unwrap();
+    if account.login == login {
+        account.code = Some(quota::account_code(&email));
+    }
+    Some(email)
+}
+
+/// Kode akun saat `login` dimulai. `None` jika tidak terbaca atau akunnya sudah berganti.
+fn account_code(app: &AppHandle, cli: &Cli, login: u64) -> Option<String> {
+    let known = || {
+        let session = app.state::<Session>();
+        let account = session.account.lock().unwrap();
+        (account.login == login).then(|| account.code.clone())
+    };
+    if let Some(code) = known()? {
+        return Some(code);
+    }
+    read_account(app, cli, login);
+    known()?
+}
+
+fn history_file(app: &AppHandle) -> Result<PathBuf> {
+    Ok(data_dir(app)?.join("riwayat-kuota.jsonl"))
+}
+
+/// Riwayat hanya informasi: jika tidak bisa ditulis, job tetap berjalan.
+fn record(app: &AppHandle, entry: &Entry) {
+    {
+        let session = app.state::<Session>();
+        let _one = session.history.lock().unwrap();
+        let _ = history_file(app).and_then(|file| {
+            if !file.exists() {
+                for old in quota::import(&all_projects(app)) {
+                    quota::append(&file, &old)?;
+                }
+            }
+            quota::append(&file, entry)
+        });
+    }
+    let _ = app.emit("quota-history", ());
+}
+
+/// Dicatat di belakang layar, karena membaca akun bisa butuh beberapa detik.
+fn record_usage(app: &AppHandle, cli: &Cli, login: u64, usage: Usage) {
+    let (app, cli, at) = (app.clone(), cli.clone(), chrono::Local::now().timestamp_millis());
+    std::thread::spawn(move || {
+        let account = account_code(&app, &cli, login);
+        record(&app, &Entry::Reading(Reading { at, balance: usage.balance, account }));
+    });
+}
+
+fn read_usage(app: &AppHandle, cli: &Cli) -> Result<Usage> {
+    let login = login_number(app);
+    let usage = cli.usage()?;
+    record_usage(app, cli, login, usage);
+    Ok(usage)
+}
+
+fn all_projects(app: &AppHandle) -> Vec<Project> {
+    settings(app).and_then(|s| projects::list(&s.workspace_dir)).unwrap_or_default()
+}
+
+fn load_history(app: &AppHandle) -> Result<History> {
+    Ok(quota::history(quota::load(&history_file(app)?)?, &all_projects(app)))
+}
+
+#[tauri::command(async)]
+fn quota_history(app: AppHandle) -> Result<History> {
+    load_history(&app)
+}
+
+#[tauri::command(async)]
+fn export_quota(app: AppHandle, file: String) -> Result<()> {
+    let text = quota::csv(&load_history(&app)?, &colab::csv_format());
+    std::fs::write(file, text).map_err(|e| format!("CSV tidak bisa disimpan. Jika filenya sedang terbuka di Excel, tutup dulu. ({e})"))
 }
 
 #[tauri::command(async)]
@@ -124,24 +229,28 @@ fn start_login(app: AppHandle, session: State<Session>) -> Result<()> {
 }
 
 #[tauri::command(async)]
-fn finish_login(session: State<Session>, code: String) -> Result<()> {
+fn finish_login(app: AppHandle, session: State<Session>, code: String) -> Result<()> {
     let login = session.login.lock().unwrap().take();
-    login.ok_or("Login sudah kedaluwarsa. Mulai lagi.")?.finish(&code)
+    let result = login.ok_or("Login sudah kedaluwarsa. Mulai lagi.")?.finish(&code);
+    account_changed(&app);
+    result
 }
 
 #[tauri::command(async)]
 fn logout(app: AppHandle) -> Result<()> {
-    cli(&app)?.logout()
+    let result = cli(&app)?.logout();
+    account_changed(&app);
+    result
 }
 
 #[tauri::command(async)]
 fn colab_usage(app: AppHandle) -> Result<Usage> {
-    cli(&app)?.usage()
+    read_usage(&app, &cli(&app)?)
 }
 
 /// Paket menurut sisa kuota saat ini. Jika tidak bisa dibaca, pakai pilihan pengguna.
-fn current_plan(cli: &Cli, chosen: Plan) -> Plan {
-    cli.usage().map_or(chosen, |usage| Plan::from_balance(usage.balance))
+fn current_plan(app: &AppHandle, cli: &Cli, chosen: Plan) -> Plan {
+    read_usage(app, cli).map_or(chosen, |usage| Plan::from_balance(usage.balance))
 }
 
 /// Buat job. Di jalur langsung, prosesnya langsung dimulai dan dilaporkan lewat event `run`.
@@ -152,7 +261,7 @@ fn create_job(app: AppHandle, request: JobRequest) -> Result<String> {
     if direct {
         let cli = cli(&app)?;
         refuse_if_busy(&app)?;
-        settings.plan = current_plan(&cli, settings.plan);
+        settings.plan = current_plan(&app, &cli, settings.plan);
     }
     let now = chrono::Local::now();
     let job_id = job::create(&settings, &request, now.naive_local(), &|progress| {
@@ -184,7 +293,7 @@ fn current_run(app: AppHandle, session: State<Session>) -> Result<Option<Update>
 fn retry_run(app: AppHandle, job_id: String) -> Result<()> {
     let run = run::load(&project_dir(&app, &job_id)?).ok_or("Job tidak ditemukan.")?;
     refuse_if_busy(&app)?;
-    let plan = current_plan(&cli(&app)?, settings(&app)?.plan);
+    let plan = current_plan(&app, &cli(&app)?, settings(&app)?.plan);
     spawn(&app, run.restart(plan, chrono::Local::now().timestamp_millis()), false).map(drop)
 }
 
@@ -251,6 +360,8 @@ fn spawn(app: &AppHandle, run: Run, abandon: bool) -> Result<Update> {
         let notify = |run: &Run, body: &str| {
             let _ = app.notification().builder().title(&run.job_id).body(body).show();
         };
+        let login = login_number(&app);
+        let on_usage = |usage| record_usage(&app, &cli, login, usage);
         let gpu_told = AtomicBool::new(false);
         let on_update = |update: Update| {
             // Baru pasti setelah runtime menyala, yaitu saat unggahan dimulai.
@@ -264,8 +375,10 @@ fn spawn(app: &AppHandle, run: Run, abandon: bool) -> Result<Update> {
             }
             let _ = app.emit("run", update);
         };
-        let runner = Runner { cli: &cli, project_dir: &project_dir, cancel: &cancel, on_update: &on_update, poll: POLL, watch: WATCH, patience: PATIENCE };
+        let runner = Runner { cli: &cli, project_dir: &project_dir, cancel: &cancel, on_update: &on_update, on_usage: &on_usage, poll: POLL, watch: WATCH, patience: PATIENCE };
         let run = if abandon { runner.abandon(run) } else { runner.run(run) };
+        let name = projects::load(&project_dir).map_or_else(|| run.job_id.clone(), |p| p.name);
+        record(&app, &Entry::Job(quota::Job::new(&run, name, account_code(&app, &cli, login))));
         let message = match run.phase {
             Phase::Completed => "Peta selesai dan sudah tersimpan di komputer Anda.",
             Phase::Failed => "Job gagal. Buka aplikasi untuk melihat penyebabnya.",
@@ -301,6 +414,8 @@ pub fn run() {
             list_projects,
             result_files,
             colab_usage,
+            quota_history,
+            export_quota,
         ])
         .run(tauri::generate_context!())
         .expect("gagal menjalankan aplikasi");

@@ -47,6 +47,9 @@ aside { scrollbar-width: none; display: flex; flex-direction: column; gap: 6px; 
 nav { display: grid; gap: 6px; }
 aside button { display: flex; gap: 12px; align-items: center; justify-content: flex-start; width: 100%; min-height: 46px; padding: 0 14px; background: none; color: var(--muted); font-weight: 400; }
 aside button[aria-current] { background: var(--accent-bg); color: var(--accent-text); font-weight: 600; }
+#quota-mark { flex: none; width: 9px; height: 9px; margin-left: auto; border-radius: 50%; background: var(--error); }
+.rail #quota-mark { position: absolute; top: 9px; right: 9px; }
+#nav-quota { position: relative; }
 .foot { margin-top: auto; padding-top: 24px; display: grid; gap: 10px; }
 .colab { padding: 14px 14px 14px 33px; border-radius: 12px; background: var(--surface-2); font-size: 14px; line-height: 1.45; position: relative; --dot: var(--muted); }
 .colab::before { content: ""; position: absolute; left: 14px; top: 20px; width: 9px; height: 9px; border-radius: 50%; background: var(--dot); }
@@ -64,6 +67,15 @@ aside #logo-toggle { width: auto; min-height: 0; flex: none; padding: 0; border-
 .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #ffffff; transition: translate 0.15s; }
 [aria-checked="true"] .switch { background: var(--accent); }
 [aria-checked="true"] .switch::after { translate: 20px; }
+
+/* Jendela pendek: semua menu dan sakelar tema tetap terlihat */
+@media (height < 730px) {
+  aside { gap: 2px; padding-block: 16px; }
+  nav { gap: 2px; }
+  aside button { min-height: 40px; }
+  .brand { padding-bottom: 12px; }
+  .foot { padding-top: 12px; }
+}
 
 /* Sidebar menciut menjadi deretan ikon */
 .rail { grid-template-columns: 72px 1fr; }
@@ -165,6 +177,10 @@ thead th { font-size: 13px; font-weight: 600; color: var(--muted); }
 tbody tr:last-child > * { border-bottom: 0; }
 tbody th b { display: block; font-size: 15px; overflow-wrap: anywhere; }
 tbody th small { font-size: 13px; }
+#quota table { font-variant-numeric: tabular-nums; }
+#quota h2 { margin: 0; }
+#quota-status:empty { display: none; }
+#quota-job-card th:first-child, #quota-reading-card th:first-child { width: 40%; }
 #run-files :is(th, td):last-child { text-align: right; }
 #project-table th:last-child { width: 1%; }
 .row-action { width: 100%; min-height: 40px; padding: 0 16px; white-space: nowrap; }
